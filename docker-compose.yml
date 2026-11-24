@@ -1,0 +1,115 @@
+name: de3-event-booking
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: de3-ticket-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ticket_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticket_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-event_booking_db}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - de3_postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ticket_admin} -d ${POSTGRES_DB:-event_booking_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ticket-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: de3-ticket-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${RABBITMQ_PORT:-5675}:5672"
+      - "${RABBITMQ_UI_PORT:-15675}:15672"
+    volumes:
+      - de3_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - ticket-net
+
+  ticket-api:
+    build:
+      context: ./ticket-api
+      dockerfile: Dockerfile
+    container_name: de3-ticket-api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ticket_admin}:${POSTGRES_PASSWORD:-ticket_secret_2026}@postgres:5432/${POSTGRES_DB:-event_booking_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672
+      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-booking_confirmation_queue}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${API_PORT:-3003}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - ticket-net
+
+  # Không đặt container_name cố định cho booking-worker để hỗ trợ nhân bản nhiều Worker song song:
+  # docker compose up -d --scale booking-worker=3
+  booking-worker:
+    build:
+      context: ./booking-worker
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ticket_admin}:${POSTGRES_PASSWORD:-ticket_secret_2026}@postgres:5432/${POSTGRES_DB:-event_booking_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672
+      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-booking_confirmation_queue}
+      WORKER_DELAY_MS: ${WORKER_DELAY_MS:-2000}
+      TZ: Asia/Ho_Chi_Minh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ticket-net
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: de3-ticket-client
+    restart: unless-stopped
+    ports:
+      - "${CLIENT_PORT:-8083}:80"
+    depends_on:
+      ticket-api:
+        condition: service_healthy
+    networks:
+      - ticket-net
+
+volumes:
+  de3_postgres_data:
+  de3_rabbitmq_data:
+
+networks:
+  ticket-net:
+    driver: bridge
