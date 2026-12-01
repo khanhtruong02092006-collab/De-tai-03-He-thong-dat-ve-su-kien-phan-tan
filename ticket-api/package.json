@@ -1,0 +1,16 @@
+{
+  "name": "ticket-api",
+  "version": "1.0.0",
+  "description": "Ticket API Service - Hệ thống đặt vé sự kiện phân tán (Đề tài 03)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.5",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pg": "^8.13.3",
+    "swagger-ui-express": "^5.0.1"
+  }
+}
