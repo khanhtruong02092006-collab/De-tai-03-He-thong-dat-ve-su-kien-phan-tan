@@ -1,0 +1,13 @@
+{
+  "name": "booking-worker",
+  "version": "1.0.0",
+  "description": "Booking Worker Service - Xử lý xác nhận vé bất đồng bộ từ RabbitMQ (Đề tài 03)",
+  "main": "src/worker.js",
+  "scripts": {
+    "start": "node src/worker.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.5",
+    "pg": "^8.13.3"
+  }
+}
