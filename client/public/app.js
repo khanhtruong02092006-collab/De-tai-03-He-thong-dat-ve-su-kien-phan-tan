@@ -285,7 +285,6 @@ async function openEventDetail(eventId) {
 
   try {
     const ev = await apiFetch(`/events/${eventId}`);
-    const stats = ev.bookingStats || {};
 
     content.innerHTML = `
       <div>
@@ -298,31 +297,10 @@ async function openEventDetail(eventId) {
         <div><strong>Địa điểm:</strong> ${escapeHtml(ev.location)}</div>
         <div><strong>Thời gian:</strong> ${formatDateTime(ev.eventDate)}</div>
         <div><strong>Giá vé:</strong> ${formatCurrency(ev.price)}</div>
-        <div><strong>Vé còn lại:</strong> <strong>${ev.availableTickets}</strong> / ${ev.totalTickets} vé (Đã bán: ${ev.soldTickets} vé)</div>
-      </div>
-
-      <div class="stats-row">
-        <div class="stat-box">
-          <span>Đang Pending</span>
-          <strong style="color:var(--warning)">${stats.pendingRequests ?? 0}</strong>
-        </div>
-        <div class="stat-box">
-          <span>Đã Confirmed</span>
-          <strong style="color:var(--success)">${stats.confirmedRequests ?? 0}</strong>
-        </div>
-        <div class="stat-box">
-          <span>Bị Rejected</span>
-          <strong style="color:var(--danger)">${stats.rejectedRequests ?? 0}</strong>
-        </div>
+        <div><strong>Vé còn lại:</strong> <strong>${ev.availableTickets}</strong> / ${ev.totalTickets} vé</div>
       </div>
 
       <div class="modal-footer" style="margin-top:6px;">
-        <button class="btn btn-outline btn-sm" onclick="resetEventTickets(${ev.id}, 5)">
-          Đặt lại 5 vé
-        </button>
-        <button class="btn btn-outline btn-sm" onclick="resetEventTickets(${ev.id}, ${ev.totalTickets})">
-          Khôi phục ${ev.totalTickets} vé
-        </button>
         <button class="btn btn-primary btn-sm" onclick="closeModal('eventDetailModal'); openBookingModal(${ev.id});">
           Đặt vé
         </button>
