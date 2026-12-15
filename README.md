@@ -9,7 +9,7 @@ Hệ thống đặt vé sự kiện phân tán theo mô hình **kiến trúc hư
 ```text
 +-------------+        HTTP REST         +--------------+      AMQP (Durable)      +------------------+
 |  Web Client | -----------------------> |  Ticket API  | -----------------------> |     RabbitMQ     |
-|  (Port 8083)| <----------------------- |  (Port 3003) |                          | (Port 5675/15675)|
+|  (Port 8080)| <----------------------- |  (Port 3000) |                          | (Port 5672/15672)|
 +-------------+     JSON / Polling       +--------------+                          +------------------+
                                                 |                                           |
                                                 | 1. Tạo Booking (Pending)                  | 2. Consume Message
@@ -41,7 +41,7 @@ Hệ thống đặt vé sự kiện phân tán theo mô hình **kiến trúc hư
 
 ---
 
-## 2. Điểm nhấn kỹ thuật Hệ phân tán (Dùng khi thuyết trình / bảo vệ)
+## 2. Điểm nhấn kỹ thuật Hệ phân tán
 
 | Bài toán phân tán | Giải pháp áp dụng trong dự án |
 | :--- | :--- |
@@ -78,7 +78,7 @@ Hệ thống đặt vé sự kiện phân tán theo mô hình **kiến trúc hư
 │   └── src/
 │       ├── worker.js
 │       └── db.js
-└── client/                     # Giao diện Web trực quan (Nginx + HTML/CSS/JS)
+└── client/                     # Giao diện Web (Nginx + HTML/CSS/JS)
     ├── Dockerfile
     ├── nginx.conf
     └── public/
@@ -96,15 +96,15 @@ Hệ thống đặt vé sự kiện phân tán theo mô hình **kiến trúc hư
 docker compose up -d --build --scale booking-worker=2
 ```
 
-### Danh sách địa chỉ truy cập sau khi chạy
+### Danh sách địa chỉ truy cập trên localhost
 
 | Thành phần | Địa chỉ URL | Ghi chú |
 | :--- | :--- | :--- |
-| **Giao diện Web Client** | http://localhost:8083 | Đặt vé, theo dõi `Pending -> Confirmed/Rejected`, test đặt vé đồng thời |
-| **Ticket API (REST)** | http://localhost:3003 | Base URL của các API theo đề tài |
-| **Swagger API Docs** | http://localhost:3003/api-docs | Giao diện test trực tiếp toàn bộ API trên trình duyệt |
-| **RabbitMQ Management** | http://localhost:15675 | Tài khoản: `guest` / Mật khẩu: `guest` |
-| **PostgreSQL** | `localhost:5435` | DB: `event_booking_db`, User: `ticket_admin`, Pass: `ticket_secret_2026` |
+| **Giao diện Web Client** | http://localhost:8080 | Đặt vé, xem chi tiết sự kiện, theo dõi `Pending -> Confirmed/Rejected`, test đặt vé đồng thời |
+| **Ticket API (REST)** | http://localhost:3000 | Base URL của các API theo đề tài |
+| **Swagger API Docs** | http://localhost:3000/api-docs | Giao diện test trực tiếp toàn bộ API trên trình duyệt |
+| **RabbitMQ Management** | http://localhost:15672 | Tài khoản: `guest` / Mật khẩu: `guest` |
+| **PostgreSQL** | `localhost:5432` | DB: `event_booking_db`, User: `ticket_admin`, Pass: `ticket_secret_2026` |
 
 *(Lưu ý: Nếu muốn đổi cổng, chỉ cần chỉnh trong file `.env` rồi chạy lại `docker compose up -d`).*
 
@@ -114,17 +114,17 @@ docker compose up -d --build --scale booking-worker=2
 
 ### 5.1. Tra cứu danh sách sự kiện và số vé còn lại
 ```http
-GET http://localhost:3003/events
+GET http://localhost:3000/events
 ```
 
 ### 5.2. Xem chi tiết một sự kiện
 ```http
-GET http://localhost:3003/events/3
+GET http://localhost:3000/events/3
 ```
 
 ### 5.3. Gửi yêu cầu đặt vé (Trả về trạng thái `Pending`)
 ```http
-POST http://localhost:3003/bookings
+POST http://localhost:3000/bookings
 Content-Type: application/json
 
 {
@@ -150,41 +150,41 @@ Phản hồi tức thì (`HTTP 202 Accepted`):
 
 ### 5.4. Tra cứu trạng thái yêu cầu đặt vé
 ```http
-GET http://localhost:3003/bookings/3
+GET http://localhost:3000/bookings/3
 ```
 Sau khoảng 2 giây khi Worker xử lý xong, `status` sẽ chuyển thành `Confirmed` (nếu đủ vé) hoặc `Rejected` (nếu không đủ vé), kèm tên Worker xử lý trong `processedBy`.
 
 ### 5.5. Tra cứu danh sách vé của một người dùng
 ```http
-GET http://localhost:3003/users/user01/bookings
+GET http://localhost:3000/users/user01/bookings
 ```
 
 ---
 
-## 6. Kịch bản Demo bảo vệ đồ án cực hay
+## 6. Kịch bản Demo bảo vệ đồ án
 
 ### Kịch bản 1: Đặt vé thành công & Đặt vé bị từ chối
-1. Mở giao diện Web tại **http://localhost:8083**.
-2. Chọn đặt **2 vé** ở **Sự kiện #1** -> Quan sát đơn mới xuất hiện ngay ở trạng thái **`⏳ Pending`**, thanh kiến trúc phía trên sáng đèn báo hàng đợi đang xử lý, và sau 2 giây tự động chuyển sang **`✅ Confirmed`**, số vé sự kiện giảm đi 2.
-3. Chọn **Sự kiện #5 (Đã hết vé - còn 0 vé)**, bấm **"Thử đặt (Test từ chối)"** -> Đơn vẫn được Ticket API tiếp nhận ở trạng thái **`⏳ Pending`**, đẩy qua RabbitMQ, sau đó Worker kiểm tra tồn kho = 0 và chuyển sang **`❌ Rejected`**.
+1. Mở giao diện Web tại **http://localhost:8080**.
+2. Chọn đặt **2 vé** ở **Sự kiện #1** -> Đơn mới xuất hiện ngay ở trạng thái **`Pending`**, sau ~2 giây tự động chuyển sang **`Confirmed`** và số vé còn lại của sự kiện giảm đi 2.
+3. Chọn **Sự kiện #5 (Hết vé - còn 0 vé)**, bấm **"Đặt thử"** -> Đơn vẫn được Ticket API tiếp nhận ở trạng thái **`Pending`**, đẩy qua RabbitMQ, sau đó Worker kiểm tra tồn kho = 0 và chuyển sang **`Rejected`**.
 
 ### Kịch bản 2: Chống Race Condition / Overselling với nhiều Worker song song
-1. Trên giao diện Web, mở khung **"⚡ Mô Phỏng Đặt Vé Đồng Thời"**.
-2. Chọn **Sự kiện #3 (Chỉ còn đúng 5 vé)**, nhập **8 request đồng thời**, mỗi request **1 vé**, bấm **"🚀 Bắn đồng thời"**.
+1. Trên giao diện Web, bấm **"Mở test"** ở khung **"Test đặt vé đồng thời"**.
+2. Chọn **Sự kiện #3 (Chỉ còn đúng 5 vé)**, nhập **8 request đồng thời**, mỗi request **1 vé**, bấm **"Bắn đồng thời"**.
 3. Hệ thống gửi song song 8 yêu cầu `POST /bookings` cùng lúc. Quan sát bảng kết quả trực tiếp:
    - Cả 8 đơn ban đầu đều là `Pending`.
    - 2 `Booking Worker` chia nhau xử lý từ RabbitMQ (cột `Worker xử lý` hiển thị 2 mã container khác nhau).
-   - Kết quả cuối cùng luôn chính xác tuyệt đối: **5 đơn `Confirmed`**, **3 đơn `Rejected`**, số vé còn lại của Sự kiện #3 về đúng **`0`** (không bao giờ bị âm vé).
-4. Bấm **"🔄 Reset về 5 vé"** để khôi phục dữ liệu cho lần demo tiếp theo.
+   - Kết quả cuối cùng luôn chính xác: **5 đơn `Confirmed`**, **3 đơn `Rejected`**, số vé còn lại của Sự kiện #3 về đúng **`0`** (không bao giờ âm vé).
+4. Bấm **"Reset về 5 vé"** để khôi phục dữ liệu cho lần demo tiếp theo.
 
-### Kịch bản 3: Chứng minh khả năng chịu lỗi (Fault Tolerance) khi Worker sập
+### Kịch bản 3: Chứng minh khả năng chịu lỗi (Fault Tolerance) khi Worker tạm dừng
 1. Tạm dừng toàn bộ Worker:
    ```powershell
    docker compose stop booking-worker
    ```
-2. Đặt thử 3 vé trên giao diện Web -> Các đơn giữ nguyên trạng thái `Pending`. Mở RabbitMQ UI (`http://localhost:15675` -> tab **Queues**) sẽ thấy 3 message đang nằm chờ an toàn trong `booking_confirmation_queue`.
+2. Đặt thử 3 vé trên giao diện Web -> Các đơn giữ nguyên trạng thái `Pending`. Mở RabbitMQ UI (`http://localhost:15672` -> tab **Queues**) sẽ thấy 3 message đang nằm chờ an toàn trong `booking_confirmation_queue`.
 3. Khởi động lại (hoặc nhân bản lên 3 Worker):
    ```powershell
    docker compose up -d --scale booking-worker=3
    ```
-4. Toàn bộ đơn `Pending` lập tức được các Worker tiêu thụ và cập nhật thành `Confirmed` / `Rejected` trên giao diện Web!
+4. Toàn bộ đơn `Pending` lập tức được các Worker tiêu thụ và cập nhật thành `Confirmed` / `Rejected` trên giao diện Web.

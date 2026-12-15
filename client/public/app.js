@@ -74,7 +74,7 @@ function showToast(message, type = 'info') {
  */
 async function resolveApiBase() {
   const host = window.location.hostname || 'localhost';
-  const directUrl = `${window.location.protocol}//${host}:3003`;
+  const directUrl = `${window.location.protocol}//${host}:3000`;
 
   try {
     const controller = new AbortController();
@@ -84,7 +84,7 @@ async function resolveApiBase() {
     if (res.ok || res.status === 503) {
       state.apiBase = directUrl;
       document.getElementById('linkSwagger').href = `${directUrl}/api-docs`;
-      document.getElementById('linkRabbit').href = `${window.location.protocol}//${host}:15675`;
+      document.getElementById('linkRabbit').href = `${window.location.protocol}//${host}:15672`;
       return;
     }
   } catch (_) {

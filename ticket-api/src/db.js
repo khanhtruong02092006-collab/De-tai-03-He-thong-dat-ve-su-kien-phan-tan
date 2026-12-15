@@ -3,7 +3,7 @@ const { Pool } = require('pg');
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://ticket_admin:ticket_secret_2026@localhost:5435/event_booking_db',
+    'postgresql://ticket_admin:ticket_secret_2026@localhost:5432/event_booking_db',
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,

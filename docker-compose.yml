@@ -11,7 +11,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-event_booking_db}
       TZ: Asia/Ho_Chi_Minh
     ports:
-      - "${POSTGRES_PORT:-5435}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - de3_postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -32,8 +32,8 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
       TZ: Asia/Ho_Chi_Minh
     ports:
-      - "${RABBITMQ_PORT:-5675}:5672"
-      - "${RABBITMQ_UI_PORT:-15675}:15672"
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
     volumes:
       - de3_rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -57,7 +57,7 @@ services:
       RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-booking_confirmation_queue}
       TZ: Asia/Ho_Chi_Minh
     ports:
-      - "${API_PORT:-3003}:3000"
+      - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -99,7 +99,7 @@ services:
     container_name: de3-ticket-client
     restart: unless-stopped
     ports:
-      - "${CLIENT_PORT:-8083}:80"
+      - "127.0.0.1:${CLIENT_PORT:-8080}:80"
     depends_on:
       ticket-api:
         condition: service_healthy
