@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Đặt Vé Sự Kiện Phân Tán - Đề Tài 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Thanh điều hướng trên cùng -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">03</div>
+        <div>
+          <div class="brand-badge">ĐỀ TÀI 03</div>
+          <h1 class="brand-title">Đặt Vé Sự Kiện Phân Tán</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="user-switcher">
+          <label for="userSelect">User:</label>
+          <div class="user-switcher-controls">
+            <select id="userSelect" aria-label="Chọn người dùng"></select>
+            <button id="btnAddUser" class="btn btn-ghost btn-sm" title="Nhập mã người dùng bất kỳ">+ Đổi</button>
+          </div>
+        </div>
+
+        <div class="external-links">
+          <a id="linkSwagger" href="http://127.0.0.1:3003/api-docs" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+            Swagger
+          </a>
+          <a id="linkRabbit" href="http://127.0.0.1:15675" target="_blank" rel="noopener" class="btn btn-outline btn-sm" title="guest / guest">
+            RabbitMQ
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="container main-grid">
+    <!-- Cột trái: Danh sách sự kiện & Công cụ Demo Tranh chấp vé -->
+    <section class="left-column">
+      <!-- Bảng điều khiển Demo Đặt vé đồng thời -->
+      <div class="panel demo-panel">
+        <div class="panel-header" style="margin-bottom:0;">
+          <div>
+            <h2 class="panel-title">Test đặt vé đồng thời</h2>
+          </div>
+          <button id="btnToggleDemo" class="btn btn-outline btn-sm">Mở test</button>
+        </div>
+
+        <div id="demoBody" class="demo-body hidden">
+          <div class="demo-controls">
+            <div class="form-group">
+              <label for="demoEventSelect">Chọn sự kiện kiểm thử</label>
+              <select id="demoEventSelect"></select>
+            </div>
+            <div class="form-group">
+              <label for="demoRequestCount">Số request bắn đồng thời</label>
+              <input type="number" id="demoRequestCount" min="2" max="25" value="8" />
+            </div>
+            <div class="form-group">
+              <label for="demoTicketPerReq">Số vé / mỗi request</label>
+              <input type="number" id="demoTicketPerReq" min="1" max="10" value="1" />
+            </div>
+            <div class="demo-actions">
+              <button id="btnRunConcurrency" class="btn btn-warning">Bắn đồng thời</button>
+              <button id="btnResetDemoEvent" class="btn btn-outline" title="Khôi phục số vé sự kiện đang chọn về 5 vé">
+                Reset về 5 vé
+              </button>
+            </div>
+          </div>
+
+          <div id="demoResultBox" class="demo-result-box hidden">
+            <div class="demo-summary" id="demoSummary"></div>
+            <div class="demo-table-wrap">
+              <table class="demo-table">
+                <thead>
+                  <tr>
+                    <th>Booking ID</th>
+                    <th>Người đặt</th>
+                    <th>Số vé</th>
+                    <th>Trạng thái</th>
+                    <th>Worker xử lý</th>
+                    <th>Ghi chú phản hồi</th>
+                  </tr>
+                </thead>
+                <tbody id="demoTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danh sách sự kiện -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Sự kiện</h2>
+            <p class="panel-subtitle">Bấm vào sự kiện để xem giới thiệu chi tiết</p>
+          </div>
+          <div class="header-controls">
+            <div class="filter-pills" id="eventFilters">
+              <button class="pill active" data-filter="all">Tất cả</button>
+              <button class="pill" data-filter="available">Còn vé</button>
+              <button class="pill" data-filter="low">Sắp hết</button>
+              <button class="pill" data-filter="soldout">Hết vé</button>
+            </div>
+            <button id="btnOpenCreateEvent" class="btn btn-primary btn-sm">+ Thêm</button>
+          </div>
+        </div>
+
+        <div id="eventsGrid" class="events-grid">
+          <div class="loading-state">Đang tải danh sách sự kiện...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cột phải: Tra cứu trạng thái đặt vé & Danh sách vé của người dùng -->
+    <aside class="right-column">
+      <!-- Hộp 1: Tra cứu trạng thái yêu cầu đặt vé GET /bookings/{id} -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Tra cứu đơn đặt vé</h2>
+        </div>
+
+        <form id="lookupForm" class="lookup-form">
+          <input
+            type="text"
+            id="lookupInput"
+            placeholder="Nhập ID hoặc mã vé (vd: 1)"
+            required
+          />
+          <button type="submit" class="btn btn-primary">Tra cứu</button>
+        </form>
+
+        <div id="lookupResult" class="lookup-result empty">
+          Nhập mã đơn hoặc chọn từ danh sách bên dưới để xem trạng thái.
+        </div>
+      </div>
+
+      <!-- Hộp 2: Danh sách vé của một người dùng GET /users/{userId}/bookings -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Vé của <span id="currentUserBadge" class="user-pill">user01</span></h2>
+          <span id="userBookingCount" class="count-badge">0 đơn</span>
+        </div>
+
+        <div id="userBookingsList" class="bookings-list">
+          <div class="loading-state">Đang tải danh sách vé...</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal Đặt Vé (POST /bookings) -->
+  <div id="bookingModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Gửi Yêu Cầu Đặt Vé</h3>
+        <button class="modal-close" data-close="bookingModal">✕</button>
+      </div>
+      <form id="bookingForm">
+        <input type="hidden" id="bookEventId" />
+        <div class="modal-event-summary" id="bookEventSummary"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bookUserId">Mã người đặt (<code>userId</code>) *</label>
+            <input type="text" id="bookUserId" required />
+          </div>
+          <div class="form-group">
+            <label for="bookFullName">Họ và tên người đặt</label>
+            <input type="text" id="bookFullName" placeholder="Nguyễn Văn An" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bookQuantity">Số lượng vé cần đặt *</label>
+            <input type="number" id="bookQuantity" min="1" max="100" value="1" required />
+          </div>
+          <div class="form-group">
+            <label>Tạm tính tổng tiền</label>
+            <div id="bookTotalPrice" class="price-preview">0 ₫</div>
+          </div>
+        </div>
+
+        <div class="async-notice">
+          Yêu cầu sẽ được <strong>Ticket API</strong> ghi nhận ngay ở trạng thái <span class="badge badge-pending">Pending</span> và gửi vào <strong>RabbitMQ</strong>. <strong>Booking Worker</strong> sẽ kiểm tra số vé còn lại và xác nhận sau vài giây.
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="bookingModal">Hủy</button>
+          <button type="submit" id="btnSubmitBooking" class="btn btn-primary">Gửi yêu cầu đặt vé</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Chi Tiết Sự Kiện (GET /events/{id}) -->
+  <div id="eventDetailModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Thông Tin Sự Kiện</h3>
+        <button class="modal-close" data-close="eventDetailModal">✕</button>
+      </div>
+      <div id="eventDetailContent" class="event-detail-content"></div>
+    </div>
+  </div>
+
+  <!-- Modal Tạo Sự Kiện Mới -->
+  <div id="createEventModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Tạo Sự Kiện Mới</h3>
+        <button class="modal-close" data-close="createEventModal">✕</button>
+      </div>
+      <form id="createEventForm">
+        <div class="form-group">
+          <label for="newEventTitle">Tên sự kiện *</label>
+          <input type="text" id="newEventTitle" required placeholder="VD: Đêm nhạc Rock Storm 2027" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newEventCategory">Danh mục</label>
+            <input type="text" id="newEventCategory" value="Âm nhạc" />
+          </div>
+          <div class="form-group">
+            <label for="newEventPrice">Giá vé (VNĐ)</label>
+            <input type="number" id="newEventPrice" min="0" step="10000" value="500000" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="newEventLocation">Địa điểm tổ chức *</label>
+          <input type="text" id="newEventLocation" required placeholder="VD: Cung Văn hóa Hữu nghị Việt Xô, Hà Nội" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newEventTotal">Tổng số vé phát hành *</label>
+            <input type="number" id="newEventTotal" min="1" value="50" required />
+          </div>
+          <div class="form-group">
+            <label for="newEventAvailable">Số vé còn lại ban đầu *</label>
+            <input type="number" id="newEventAvailable" min="0" value="10" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="newEventDesc">Mô tả sự kiện</label>
+          <textarea id="newEventDesc" rows="2" placeholder="Thông tin chi tiết về sự kiện..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="createEventModal">Đóng</button>
+          <button type="submit" class="btn btn-primary">Lưu sự kiện</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Vùng thông báo Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
