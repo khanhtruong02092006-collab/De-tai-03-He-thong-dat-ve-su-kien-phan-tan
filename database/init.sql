@@ -63,7 +63,7 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO events (title, description, category, location, event_date, price, total_tickets, available_tickets) VALUES
     (
-        'Live Concert: Anh Trai Vượt Ngàn Chông Gai 2026',
+        'Concert Anh Trai Vượt Ngàn Chông Gai',
         'Đêm nhạc quy mô lớn quy tụ hơn 30 nghệ sĩ hàng đầu với hệ thống sân khấu ánh sáng 3D hiện đại.',
         'Âm nhạc',
         'SVĐ Quốc gia Mỹ Đình, Hà Nội',
@@ -73,7 +73,7 @@ INSERT INTO events (title, description, category, location, event_date, price, t
         148
     ),
     (
-        'Vietnam Distributed Systems & Cloud Summit 2026',
+        'Vietnam Cloud & Distributed Summit',
         'Hội nghị chuyên sâu về Hệ phân tán, Microservices, Message Queue (RabbitMQ/Kafka) và High Concurrency.',
         'Công nghệ',
         'Trung tâm Hội nghị Quốc gia, Hà Nội',
@@ -83,7 +83,7 @@ INSERT INTO events (title, description, category, location, event_date, price, t
         85
     ),
     (
-        'Chung Kết VCS Mùa Đông - Vé VIP Giới Hạn (Demo Tranh Chấp Vé)',
+        'Chung Kết VCS Mùa Đông (VIP)',
         'Sự kiện chỉ còn đúng 5 vé cuối cùng để dễ dàng kiểm thử kịch bản nhiều người đặt vé đồng thời (Race Condition & chống Overselling).',
         'Esports',
         'Nhà thi đấu Quân khu 7, TP.HCM',
@@ -93,7 +93,7 @@ INSERT INTO events (title, description, category, location, event_date, price, t
         5
     ),
     (
-        'Đêm Nhạc Acoustic: Hoàng Hôn Trên Đồi Thông',
+        'Đêm Nhạc Acoustic Đà Lạt',
         'Không gian âm nhạc acoustic ấm cúng giữa rừng thông Đà Lạt cùng đồ uống miễn phí.',
         'Âm nhạc',
         'Đồi Mây Lang Thang, Đà Lạt',
@@ -103,7 +103,7 @@ INSERT INTO events (title, description, category, location, event_date, price, t
         24
     ),
     (
-        'Workshop Thực Chiến Kiến Trúc Event-Driven (Đã Hết Vé)',
+        'Workshop Microservices & RabbitMQ',
         'Sự kiện mẫu có số vé còn lại bằng 0 để kiểm thử luồng Worker tự động chuyển trạng thái từ Pending sang Rejected.',
         'Hội thảo',
         'Khu Công nghệ cao Hòa Lạc, Hà Nội',

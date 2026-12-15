@@ -15,10 +15,7 @@
     <div class="container topbar-inner">
       <div class="brand">
         <div class="brand-logo">03</div>
-        <div>
-          <div class="brand-badge">ĐỀ TÀI 03</div>
-          <h1 class="brand-title">Đặt Vé Sự Kiện Phân Tán</h1>
-        </div>
+        <h1 class="brand-title">Đặt Vé Sự Kiện</h1>
       </div>
 
       <div class="topbar-actions">
@@ -101,10 +98,7 @@
       <!-- Danh sách sự kiện -->
       <div class="panel">
         <div class="panel-header">
-          <div>
-            <h2 class="panel-title">Sự kiện</h2>
-            <p class="panel-subtitle">Bấm vào sự kiện để xem giới thiệu chi tiết</p>
-          </div>
+          <h2 class="panel-title">Sự kiện</h2>
           <div class="header-controls">
             <div class="filter-pills" id="eventFilters">
               <button class="pill active" data-filter="all">Tất cả</button>
@@ -127,21 +121,21 @@
       <!-- Hộp 1: Tra cứu trạng thái yêu cầu đặt vé GET /bookings/{id} -->
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Tra cứu đơn đặt vé</h2>
+          <h2 class="panel-title">Tra cứu đơn</h2>
         </div>
 
         <form id="lookupForm" class="lookup-form">
           <input
             type="text"
             id="lookupInput"
-            placeholder="Nhập ID hoặc mã vé (vd: 1)"
+            placeholder="Mã đơn (vd: 1)"
             required
           />
-          <button type="submit" class="btn btn-primary">Tra cứu</button>
+          <button type="submit" class="btn btn-primary">Tìm</button>
         </form>
 
         <div id="lookupResult" class="lookup-result empty">
-          Nhập mã đơn hoặc chọn từ danh sách bên dưới để xem trạng thái.
+          Chưa chọn đơn.
         </div>
       </div>
 
@@ -192,13 +186,9 @@
           </div>
         </div>
 
-        <div class="async-notice">
-          Yêu cầu sẽ được <strong>Ticket API</strong> ghi nhận ngay ở trạng thái <span class="badge badge-pending">Pending</span> và gửi vào <strong>RabbitMQ</strong>. <strong>Booking Worker</strong> sẽ kiểm tra số vé còn lại và xác nhận sau vài giây.
-        </div>
-
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close="bookingModal">Hủy</button>
-          <button type="submit" id="btnSubmitBooking" class="btn btn-primary">Gửi yêu cầu đặt vé</button>
+          <button type="submit" id="btnSubmitBooking" class="btn btn-primary">Đặt vé</button>
         </div>
       </form>
     </div>

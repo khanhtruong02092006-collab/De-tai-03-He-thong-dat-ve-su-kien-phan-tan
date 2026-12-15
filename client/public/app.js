@@ -226,16 +226,12 @@ function renderEvents() {
 
       return `
         <article class="event-card ${ev.isSoldOut ? 'sold-out' : ''}">
-          <div class="event-clickable" onclick="openEventDetail(${ev.id})" title="Bấm để xem giới thiệu chi tiết">
+          <div class="event-clickable" onclick="openEventDetail(${ev.id})">
             <div class="event-top">
               <span class="category-tag">${escapeHtml(ev.category)}</span>
               <span class="event-id-tag">#${ev.id}</span>
             </div>
             <h3 class="event-title">${escapeHtml(ev.title)}</h3>
-            <div class="event-meta compact">
-              <span>${escapeHtml(ev.location)}</span>
-              <span>${formatDateTime(ev.eventDate)}</span>
-            </div>
           </div>
 
           <div class="ticket-meter">
@@ -249,10 +245,7 @@ function renderEvents() {
           </div>
 
           <div class="event-footer">
-            <button class="btn btn-ghost btn-sm" onclick="openEventDetail(${ev.id})">
-              Xem chi tiết
-            </button>
-            <button class="btn ${ev.isSoldOut ? 'btn-outline' : 'btn-primary'} btn-sm" onclick="openBookingModal(${ev.id})" title="${ev.isSoldOut ? 'Thử gửi yêu cầu để xem Worker từ chối' : 'Đặt vé sự kiện này'}">
+            <button class="btn ${ev.isSoldOut ? 'btn-outline' : 'btn-primary'} btn-sm" style="width:100%" onclick="openBookingModal(${ev.id})">
               ${ev.isSoldOut ? 'Đặt thử' : 'Đặt vé'}
             </button>
           </div>
@@ -439,7 +432,7 @@ async function handleBookingSubmit(e) {
     showToast(`Đặt vé thất bại: ${escapeHtml(err.message)}`, 'error');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Gửi yêu cầu đặt vé';
+    btn.textContent = 'Đặt vé';
   }
 }
 
